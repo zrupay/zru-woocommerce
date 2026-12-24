@@ -1,0 +1,243 @@
+# Copyright (C) 2026 Zru
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Zru for WooCommerce 1.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/zru-for-woocommerce\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: Zru\n"
+"Language: es_ES\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-24T00:34:43+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: zru-for-woocommerce\n"
+
+#. Plugin Name of the plugin
+#: zru-for-woocommerce.php
+msgid "Zru for WooCommerce"
+msgstr "Zru para WooCommerce"
+
+#. Plugin URI of the plugin
+#: zru-for-woocommerce.php
+msgid "https://docs.zrupay.com"
+msgstr "https://docs.zrupay.com"
+
+#. Description of the plugin
+#: zru-for-woocommerce.php
+msgid "Accept payments in WooCommerce through the payment gateways connected to your Zru account."
+msgstr "Acepta pagos en WooCommerce a través de las pasarelas de pago conectadas a tu cuenta de Zru."
+
+#. Author of the plugin
+#: zru-for-woocommerce.php
+#: class/ZRU_WOO_Gateway.php:33
+#: class/ZRU_WOO_Gateway.php:131
+#: class/ZRU_WOO_Gateway/form_fields.php:31
+msgid "Zru"
+msgstr "Zru"
+
+#. Author URI of the plugin
+#: zru-for-woocommerce.php
+msgid "https://www.zrupay.com/"
+msgstr "https://www.zrupay.com/"
+
+#: class/ZRU_WOO_Gateway.php:34
+msgid "Accept all payment methods using a single platform in WooCommerce."
+msgstr "Acepta todos los métodos de pago con una única plataforma en WooCommerce."
+
+#: class/ZRU_WOO_Gateway.php:176
+msgid "Secret key saved (leave blank to keep it)"
+msgstr "Clave secreta guardada (déjalo en blanco para conservarla)"
+
+#: class/ZRU_WOO_Gateway.php:177
+msgid "Enter the secret key"
+msgstr "Introduce la clave secreta"
+
+#: class/ZRU_WOO_Gateway.php:270
+msgid "There was an error while processing the payment. Please try again or choose another payment method."
+msgstr "Se ha producido un error al procesar el pago. Inténtalo de nuevo o elige otro método de pago."
+
+#. translators: %s: order number
+#: class/ZRU_WOO_Gateway.php:372
+#, php-format
+msgid "Subscription of order %s"
+msgstr "Suscripción del pedido %s"
+
+#: class/ZRU_WOO_Gateway.php:416
+msgid "The refund has not been sent to Zru: the order does not exist."
+msgstr "El reembolso no se ha enviado a Zru: el pedido no existe."
+
+#: class/ZRU_WOO_Gateway.php:419
+msgid "The refund has not been sent to Zru: the plugin configuration is incomplete."
+msgstr "El reembolso no se ha enviado a Zru: la configuración del plugin está incompleta."
+
+#: class/ZRU_WOO_Gateway.php:424
+msgid "The refund has not been sent to Zru: the order has no Zru payment."
+msgstr "El reembolso no se ha enviado a Zru: el pedido no tiene ningún pago de Zru."
+
+#: class/ZRU_WOO_Gateway.php:430
+msgid "The refund has not been sent to Zru: the amount is not valid."
+msgstr "El reembolso no se ha enviado a Zru: el importe no es válido."
+
+#. translators: 1: amount, 2: error returned by Zru
+#: class/ZRU_WOO_Gateway.php:462
+#, php-format
+msgid "Zru has rejected the refund of %1$s: %2$s. No money has been refunded."
+msgstr "Zru ha rechazado el reembolso de %1$s: %2$s. No se ha devuelto ningún importe."
+
+#. translators: 1: amount, 2: Zru sale id
+#: class/ZRU_WOO_Gateway.php:476
+#, php-format
+msgid "Zru: refund of %1$s sent to Zru (sale %2$s)."
+msgstr "Zru: reembolso de %1$s enviado a Zru (venta %2$s)."
+
+#: class/ZRU_WOO_Gateway/form_fields.php:9
+msgid "Enable/Disable"
+msgstr "Activar/Desactivar"
+
+#: class/ZRU_WOO_Gateway/form_fields.php:11
+msgid "Enable Zru"
+msgstr "Activar Zru"
+
+#: class/ZRU_WOO_Gateway/form_fields.php:15
+msgid "Public Key"
+msgstr "Clave pública"
+
+#: class/ZRU_WOO_Gateway/form_fields.php:17
+msgid "Public key of your Zru environment, obtained in panel.zrupay.com"
+msgstr "Clave pública de tu entorno de Zru, que se obtiene en panel.zrupay.com"
+
+#: class/ZRU_WOO_Gateway/form_fields.php:22
+msgid "Secret Key"
+msgstr "Clave secreta"
+
+#: class/ZRU_WOO_Gateway/form_fields.php:24
+msgid "Secret key of your Zru environment, obtained in panel.zrupay.com. For security the saved key is never shown: leave the field blank to keep it, or type a new one to replace it."
+msgstr "Clave secreta de tu entorno de Zru, que se obtiene en panel.zrupay.com. Por seguridad la clave guardada no se muestra nunca: deja el campo en blanco para conservarla o escribe una nueva para reemplazarla."
+
+#: class/ZRU_WOO_Gateway/form_fields.php:28
+msgid "Title"
+msgstr "Título"
+
+#: class/ZRU_WOO_Gateway/form_fields.php:30
+msgid "This controls the payment method title which the user sees during checkout."
+msgstr "Título del método de pago que ve el cliente al finalizar la compra."
+
+#: class/ZRU_WOO_Gateway/form_fields.php:34
+msgid "Description"
+msgstr "Descripción"
+
+#: class/ZRU_WOO_Gateway/form_fields.php:36
+msgid "Payment method description that the customer will see on your checkout"
+msgstr "Descripción del método de pago que verá el cliente al finalizar la compra"
+
+#: class/ZRU_WOO_Gateway/form_fields.php:37
+msgid "Select among several payment methods the one that works best for you in Zru"
+msgstr "Elige en Zru, entre varios métodos de pago, el que mejor te venga"
+
+#: class/ZRU_WOO_Gateway/form_fields.php:41
+msgid "Integration"
+msgstr "Integración"
+
+#: class/ZRU_WOO_Gateway/form_fields.php:43
+msgid "Redirect the customer to the Zru payment page, or show it embedded in the shop (iFrame)."
+msgstr "Redirige al cliente a la página de pago de Zru o la muestra incrustada en la tienda (iFrame)."
+
+#: class/ZRU_WOO_Gateway/form_fields.php:45
+msgid "Redirect"
+msgstr "Redirección"
+
+#: class/ZRU_WOO_Gateway/form_fields.php:46
+msgid "iFrame"
+msgstr "iFrame"
+
+#: class/ZRU_WOO_Gateway/form_fields.php:51
+msgid "Set order as completed after payment?"
+msgstr "¿Marcar el pedido como completado tras el pago?"
+
+#: class/ZRU_WOO_Gateway/form_fields.php:53
+msgid "After payment, should the order be set as completed? Default is \"processing\"."
+msgstr "Tras el pago, ¿el pedido debe quedar como completado? Por defecto queda «procesando»."
+
+#: class/ZRU_WOO_Gateway/form_fields.php:56
+msgid "No"
+msgstr "No"
+
+#: class/ZRU_WOO_Gateway/form_fields.php:57
+msgid "Yes"
+msgstr "Sí"
+
+#: class/ZRU_WOO_Gateway/form_fields.php:62
+msgid "Icon"
+msgstr "Icono"
+
+#: class/ZRU_WOO_Gateway/form_fields.php:64
+msgid "URL of the image shown with the payment method on the checkout (optional)."
+msgstr "URL de la imagen que se muestra junto al método de pago al finalizar la compra (opcional)."
+
+#. translators: %s: payment method used by the customer (Bizum, Visa...)
+#: class/ZRU_WOO_Notification_Handler.php:129
+#, php-format
+msgid "Zru (%s)"
+msgstr "Zru (%s)"
+
+#. translators: 1: Zru transaction id, 2: Zru sale id, 3: payment method, 4: card, 5: surcharge
+#: class/ZRU_WOO_Notification_Handler.php:137
+#, php-format
+msgid "Zru payment completed. Transaction ID: %1$s. Sale ID: %2$s. Payment method: %3$s. Card: %4$s. Payment method surcharge: %5$s."
+msgstr "Pago de Zru completado. ID de transacción: %1$s. ID de venta: %2$s. Método de pago: %3$s. Tarjeta: %4$s. Recargo por método de pago: %5$s."
+
+#. translators: 1: amount paid, 2: order total
+#: class/ZRU_WOO_Notification_Handler.php:153
+#, php-format
+msgid "Zru: the amount paid (%1$s) is lower than the order total (%2$s). Check the payment in your Zru panel."
+msgstr "Zru: el importe pagado (%1$s) es inferior al total del pedido (%2$s). Revisa el pago en tu panel de Zru."
+
+#. translators: 1: Zru transaction id, 2: Zru sale id
+#: class/ZRU_WOO_Notification_Handler.php:227
+#, php-format
+msgid "Zru: possible duplicated payment. The order was already paid and a second payment has been received (transaction %1$s, sale %2$s). Check it in your Zru panel and refund it if needed."
+msgstr "Zru: posible pago duplicado. El pedido ya estaba pagado y se ha recibido un segundo pago (transacción %1$s, venta %2$s). Revísalo en tu panel de Zru y devuélvelo si procede."
+
+#: class/ZRU_WOO_Notification_Handler.php:252
+msgid "Payment method surcharge"
+msgstr "Recargo por método de pago"
+
+#. translators: 1: amount, 2: Zru sale id
+#: class/ZRU_WOO_Notification_Handler.php:336
+#, php-format
+msgid "Zru: refund of %1$s confirmed by Zru (sale %2$s)."
+msgstr "Zru: reembolso de %1$s confirmado por Zru (venta %2$s)."
+
+#: class/ZRU_WOO_Notification_Handler.php:367
+msgid "Refund made from the Zru panel"
+msgstr "Reembolso realizado desde el panel de Zru"
+
+#. translators: 1: amount, 2: Zru sale id
+#: class/ZRU_WOO_Notification_Handler.php:380
+#, php-format
+msgid "Zru: refund of %1$s made from the Zru panel registered (sale %2$s)."
+msgstr "Zru: registrado el reembolso de %1$s realizado desde el panel de Zru (venta %2$s)."
+
+#. translators: 1: amount, 2: Zru sale id, 3: error code
+#: class/ZRU_WOO_Notification_Handler.php:406
+#, php-format
+msgid "Zru: a refund of %1$s has failed (sale %2$s, error %3$s). No money has been refunded."
+msgstr "Zru: ha fallado un reembolso de %1$s (venta %2$s, error %3$s). No se ha devuelto ningún importe."
+
+#. translators: %s: order number
+#: class/ZRU_WOO_Payload.php:167
+#, php-format
+msgid "Payment of order %s"
+msgstr "Pago del pedido %s"
+
+#: zru-for-woocommerce.php:102
+msgid "Settings"
+msgstr "Ajustes"
+
+#: zru-for-woocommerce.php:158
+msgid "Zru for WooCommerce requires WooCommerce to be installed and active!"
+msgstr "Zru para WooCommerce necesita que WooCommerce esté instalado y activo."

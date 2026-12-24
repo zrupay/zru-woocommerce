@@ -1,42 +1,91 @@
-=== ZRU Gateway for WooCommerce ===
-Contributors: ZRU
+=== Zru for WooCommerce ===
+Contributors: zrupay
 Tags: woocommerce, zru, payments, gateway, credit card
-Tested up to: 6.8.1
-Stable tag: 1.0.4
+Requires at least: 6.5
+Tested up to: 7.2
+Requires PHP: 7.4
+Stable tag: 1.1.0
 License: GPLv2 or later
-License URI: https://www.gnu.org/licenses/
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Accept payments from several gateways (PayPal, Redsys, Stripe, Braintree, Pepper Money, Bitcoin, ...) using ZRU (https://www.zrupay.com).
+Accept payments in WooCommerce through the payment gateways connected to your Zru account, with a single integration.
 
 == Description ==
 
-ZRU allows using several payment gateways in your checkout. Subscriptions and refunds are also available.
+[Zru](https://www.zrupay.com) is a payment orchestration platform: connect your payment gateways and methods to your Zru account and offer them all in your WooCommerce checkout with this plugin.
+
+* Redirect to the Zru payment page, or show it embedded in your shop (iFrame).
+* The payment carries the full order detail: products, quantities, SKU, shipping and discounts.
+* Orders are marked as paid by signed server-to-server notifications.
+* The order shows the payment method the customer used, for example "Zru (Bizum)".
+* Payment method surcharges are added to the order as a line of their own.
+* Partial and total refunds from the WooCommerce refund tool. Refunds made from the Zru panel are registered in the order too.
+* Compatible with the block checkout and with high-performance order storage (HPOS).
+* Developers can add their own values to the payment with the `zru_extra_values` filter.
+
+Your shop must be reachable from the internet so Zru can notify the payments.
+
+== External services ==
+
+This plugin connects to the Zru API (https://api.zrupay.com) to create the payments and the refunds of your orders. It is required for the plugin to work.
+
+* When a customer places an order with Zru as the payment method, the plugin sends to Zru the order detail (products, amounts, shipping, discounts, currency), the customer name, email, phone, billing and shipping address, the customer id in your shop, and the URLs of your shop Zru must return the customer and send the notifications to.
+* When you refund an order from WooCommerce, the plugin sends to Zru the identifier of the payment and the amount to refund.
+
+The customer is then taken to the payment page hosted by Zru. The service is provided by Zru (https://www.zrupay.com): [terms and conditions](https://www.zrupay.com/p/terminos-y-condiciones), [legal notice](https://www.zrupay.com/p/aviso-legal).
 
 == Installation ==
 
-You can download it from here: https://wordpress.org/plugins/zru-for-woocommerce/developers/.
-
 = Automatic installation =
 
-Automatic installation is the easiest option as WordPress handles the file transfers itself and you don’t need to leave your web browser. To
-do an automatic install of, log in to your WordPress dashboard, navigate to the Plugins menu and click Add New.
-
-In the search field type “ZRU” and click Search Plugins. Once you’ve found our plugin you can view details about it such as the point release, rating and description. Most importantly of course, you can install it by simply clicking \"Install Now\".
+Log in to your WordPress dashboard, go to Plugins > Add New Plugin, search for "Zru" and click "Install Now" on Zru for WooCommerce. Then click "Activate".
 
 = Manual installation =
 
-The manual installation method involves downloading our plugin and uploading it to your web server via your favorite FTP application. The WordPress codex contains [instructions on how to do this here](http://codex.wordpress.org/Managing_Plugins#Manual_Plugin_Installation).
+Download the plugin zip, go to Plugins > Add New Plugin > Upload Plugin, select the zip and click "Install Now". Then click "Activate".
 
-= Updating =
+= Configuration =
 
-Automatic updates should work like a charm; as always though, ensure you backup your site just in case.
+You need a [Zru](https://www.zrupay.com) account. Go to WooCommerce > Settings > Payments > Zru and enter the public key and the secret key of your Zru environment.
 
-= Use =
+== Frequently Asked Questions ==
 
-To use the plugin you need to register in [ZRU](https://www.zrupay.com) and get the credentials of your environment.
+= The customer has paid but the order is still pending payment =
+
+Zru marks the order as paid with a notification sent to your shop. Check that your shop is reachable from the internet (a shop on localhost or behind a password is not), and look at WooCommerce > Status > Logs, source "zru".
+
+= Where do I refund a payment? =
+
+In the order screen, click "Refund", enter the amount and click "Refund via Zru".
+
+= The order total is higher than the products and shipping =
+
+The payment method chosen by the customer has a surcharge in Zru. It is shown in the order as the line "Payment method surcharge".
 
 == Screenshots ==
 
-1. Plugin in Wordpress Dashboard. You have to click on Install now button.
-2. Configuration page of plugin. Manage your keys and display options.
-3. Display Pay with ZRU on the shopping cart page.
+1. Settings of the plugin in WooCommerce > Settings > Payments > Zru.
+2. Zru as a payment method on the checkout.
+3. A paid order, with the payment method used and the Zru payment note.
+
+== Changelog ==
+
+= 1.1.0 =
+* The payment carries the full order detail: products with quantity, price and SKU, fees, shipping and discounts.
+* New `zru_extra_values` filter to add values to the `extra` field of the payment.
+* Notifications are verified by signature; only a completed payment marks the order as paid; duplicated notifications are ignored and a second payment of the same order is reported in the order.
+* Payment method surcharges are added to the order as a fee line, and the payment method used is shown in the order.
+* Refunds: the reason is shown when Zru rejects one, and refunds made from the Zru panel are registered in the order.
+* The secret key is write-only in the settings.
+* Timeouts and error handling in the calls to the Zru API.
+* The payment page is shown in the language of the customer, and leaving it returns to the checkout without cancelling the order.
+* Removed the "Text in thank you page" setting, which had no effect.
+* Requires WordPress 6.5, WooCommerce 8.2 and PHP 7.4.
+
+= 1.0.4 =
+* Updated the attributes of the payment iframe.
+
+== Upgrade Notice ==
+
+= 1.1.0 =
+Security: payment notifications are now verified by signature. Requires WordPress 6.5, WooCommerce 8.2 and PHP 7.4.

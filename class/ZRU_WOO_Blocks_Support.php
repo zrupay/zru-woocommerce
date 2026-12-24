@@ -41,6 +41,8 @@ final class ZRU_WOO_Blocks_Support extends AbstractPaymentMethodType {
 				? $asset['dependencies']
 				: $dependencies;
 		}
+		// Used by the script but not listed in the generated asset file.
+		$dependencies = array_values( array_unique( array_merge( $dependencies, [ 'wc-blocks-registry', 'wc-settings' ] ) ) );
 		wp_register_script(
 			'zru-woo-blocks-integration',
 			ZRU_WOO_GATEWAY_URL . '/build/zru-blocks/index.js',
@@ -59,11 +61,9 @@ final class ZRU_WOO_Blocks_Support extends AbstractPaymentMethodType {
 	public function get_payment_method_data() {
 		$instance = ZRU_WOO_Gateway::getInstance();
 		return [
-			'key' => $this->get_setting('key'),
 			'title' => $this->get_setting('title'),
 			'description' => $this->get_setting('description'),
 			'icon' => $this->get_setting('icon'),
-			'currency' => get_woocommerce_currency(),
 			'supports' => $this->get_supported_features(),
 			'frontend_is_ready' => $instance->frontend_is_ready(),
 		];
