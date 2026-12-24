@@ -1,4 +1,8 @@
 <?php
+/**
+ * Zru PHP library (https://github.com/zrupay/zru-php, v1.1.1) adapted to WordPress:
+ * requests go through the WordPress HTTP API, with timeouts and error handling.
+ */
 
 namespace ZRU;
 
@@ -25,15 +29,33 @@ class APIRequest
 
     const AUTHORIZATION_HEADER  = 'AppKeys';
     CONST API_URL               = 'api.zrupay.com/v1';
+    const CONNECT_TIMEOUT       = 10;  // Seconds to wait while connecting to the API
+    const TIMEOUT               = 60;  // Seconds to wait for the whole request
 
     /**
      * @param string   $key
      * @param string    $secret
      */
-    public function __construct($key, $secret) 
+    public function __construct($key, $secret)
     {
         $this->key = $key;
-        $this->secret = $secret;        
+        $this->secret = $secret;
+    }
+
+    /**
+     * @return string
+     */
+    public function getKey()
+    {
+        return $this->key;
+    }
+
+    /**
+     * @return string
+     */
+    public function getSecret()
+    {
+        return $this->secret;
     }
 
     /**
@@ -78,26 +100,42 @@ class APIRequest
         $url = ($absUrl !== null) ? $absUrl : $this->__getAbsURL($path);
         $headers = $this->__getHeaders();
 
+        $args = array(
+            'method' => $method,
+            'headers' => $headers,
+            'timeout' => self::TIMEOUT,
+            'redirection' => 0,
+        );
         if ($data !== null) {
-            $payload = wp_json_encode($data);
-        } else {
-            $payload = null;
+            $args['body'] = wp_json_encode($data);
         }
 
-        $response = wp_remote_request(
-            $url,
-            array (
-                'method' => $method,
-                'headers' => $headers,
-                'body' => $payload
-            )
-        );
-        $httpCode = $response['response']['code'];
-        $result = json_decode($response['body']);
+        // The WordPress HTTP API only has a total timeout: the connection
+        // timeout is set on the cURL handle of this request alone.
+        $connectTimeout = function ($handle) {
+            if (defined('CURLOPT_CONNECTTIMEOUT')) {
+                curl_setopt($handle, CURLOPT_CONNECTTIMEOUT, self::CONNECT_TIMEOUT); // phpcs:ignore WordPress.WP.AlternativeFunctions.curl_curl_setopt
+            }
+        };
+        add_action('http_api_curl', $connectTimeout);
+        $response = wp_remote_request($url, $args);
+        remove_action('http_api_curl', $connectTimeout);
+
+        if (is_wp_error($response)) {
+            throw new InvalidRequestZRUError(
+                'Connection error: ' . $response->get_error_message(), // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+                null,
+                $resource, // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+                $resourceId // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+            );
+        }
+
+        $httpCode = (int) wp_remote_retrieve_response_code($response);
+        $result = json_decode(wp_remote_retrieve_body($response));
 
         if ($httpCode != $status)
         { 
-            throw new InvalidRequestZRUError("Error {$httpCode}", $result, $resource, $resourceId);
+            throw new InvalidRequestZRUError("Error {$httpCode}", $result, $resource, $resourceId); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
         } 
         elseif ($httpCode === 204) 
         {

@@ -43,7 +43,8 @@ class ZRUError extends Exception
      */
     public function __toString() 
     {
-        return "{$this->message} {$this->jsonBody}";
+        $jsonStrValue = wp_json_encode($this->jsonBody);
+        return "{$this->message} {$jsonStrValue}";
     }
 }
 

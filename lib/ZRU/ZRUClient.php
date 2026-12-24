@@ -10,8 +10,9 @@ require_once('Resources.php');
 require_once('Notification.php');
 
 /**
- * ZRU - class used to manage the communication with ZRU API
+ * ZRU - class used to manage the communication with Zru API
  */
+#[\AllowDynamicProperties]
 class ZRUClient
 {
     protected $apiRequest;
@@ -38,6 +39,14 @@ class ZRUClient
         $this->sale = new SaleResource($this->apiRequest, '/sale/', 'ZRU\Sale');
         $this->client = new ClientResource($this->apiRequest, '/client/', 'ZRU\Client');
         $this->wallet = new WalletResource($this->apiRequest, '/wallet/', 'ZRU\Wallet');
+    }
+
+    /**
+     * @return APIRequest
+     */
+    public function getApiRequest()
+    {
+        return $this->apiRequest;
     }
 
     /**
@@ -168,93 +177,5 @@ class ZRUClient
     public function NotificationData ($payload = array()) 
     {
         return $this->__wrapper('ZRU\NotificationData', $this, $payload);
-    }
-
-    public function getNotificationData(){
-        $sanitizedData = [];
-        $errors = [];
-
-        $expectedFields = [
-            'id' => [
-                'filter' => FILTER_SANITIZE_STRING,
-                'required' => true
-            ],
-            'sale_id' => [
-                'filter' => FILTER_SANITIZE_STRING,
-                'required' => false
-            ],
-            'status' => [
-                'filter' => FILTER_SANITIZE_STRING,
-                'required' => true
-            ],
-            'status' => [
-                'filter' => FILTER_SANITIZE_STRING,
-                'sanitize' => FILTER_SANITIZE_STRING,
-                'required' => true
-            ],
-            'subscription_status' => [
-                'filter' => FILTER_SANITIZE_STRING,
-                'sanitize' => FILTER_SANITIZE_STRING,
-                'required' => true
-            ],
-            'type' => [
-                'filter' => FILTER_SANITIZE_STRING,
-                'sanitize' => FILTER_SANITIZE_STRING,
-                'required' => true
-            ],
-            'order_id' => [
-                'filter' => FILTER_VALIDATE_INT,
-                'sanitize' => FILTER_SANITIZE_NUMBER_INT,
-                'required' => true
-            ],
-            'action' => [
-                'filter' => FILTER_SANITIZE_STRING,
-                'sanitize' => FILTER_SANITIZE_STRING,
-                'required' => true
-            ],
-            'sale_action' => [
-                'filter' => FILTER_SANITIZE_STRING,
-                'sanitize' => FILTER_SANITIZE_STRING,
-                'required' => true
-            ],
-        ];
-
-        $json = file_get_contents('php://input');
-        $data = json_decode($json, true); // decode as associative array
-
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            die('Invalid JSON input');
-        }
-
-        foreach ($expectedFields as $field => $rules) {
-            if (isset($data[$field])) {
-                // Sanitize the input
-                if (isset($rules['sanitize'])) {
-                    $data[$field] = filter_var($data[$field], $rules['sanitize']);
-                }
-
-                // Validate the input
-                $sanitizedValue = filter_var($data[$field], $rules['filter']);
-                if ($sanitizedValue === false && $rules['filter'] !== FILTER_SANITIZE_STRING) {
-                    $errors[] = "Invalid value for $field.";
-                } else {
-                    // Escape the sanitized value
-                    $sanitizedData[$field] = htmlspecialchars($sanitizedValue, ENT_QUOTES, 'UTF-8');
-                }
-            } else {
-                if ($rules['required']) {
-                    $errors[] = "$field is required.";
-                }
-            }
-        }
-
-        if (!empty($errors)) {
-            http_response_code(400);
-            header('Content-Type: application/json');
-            echo wp_json_encode(['errors' => $errors]);
-            exit;
-        }
-
-        return $this->NotificationData($sanitizedData);
     }
 }

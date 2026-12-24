@@ -9,6 +9,7 @@ require_once('Mixins.php');
 /**
  * Paginator - class used on list requests
  */
+#[\AllowDynamicProperties]
 class Paginator
 {
     public $count;
@@ -26,12 +27,12 @@ class Paginator
      */
     public function __construct($payload, $objectItemClass, $resource)
     {
-        if (is_array($payload) && array_keys($payload) === range(0, count($payload) - 1)) {
-            $this->initializeFromArray($payload, $objectItemClass, $resource);
-        } elseif (is_object($payload) || is_array($payload)) {
+        if (is_object($payload) || is_array($payload)) {
             $this->initializeFromObject($payload, $objectItemClass, $resource);
+        } elseif (is_array($payload) && array_keys($payload) === range(0, count($payload) - 1)) {
+            $this->initializeFromArray($payload, $objectItemClass, $resource);
         } else {
-            throw new InvalidArgumentException('Payload must be an object or an indexed array');
+            throw new \InvalidArgumentException('Payload must be an object or an indexed array');
         }
     }
 
@@ -95,7 +96,7 @@ class Paginator
 class ObjectItem extends ObjectItemMixin
 {
     protected $mixin;
-    protected $payload;
+    public $payload;
     protected $resource;
 
     /**
@@ -454,6 +455,7 @@ class CRUDResource extends CRResource
 {
     protected $changeResourceMixin;
     protected $deleteResourceMixin;
+    protected $payload;
 
     /**
      * @param array    $apiRequest
