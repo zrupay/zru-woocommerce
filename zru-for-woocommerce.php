@@ -7,7 +7,7 @@
  * Author URI: https://www.zrupay.com/
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
- * Version: 1.1.0
+ * Version: 1.1.1
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Requires Plugins: woocommerce
@@ -48,7 +48,7 @@ if ( ! class_exists( 'ZRU_WOO_Plugin' ) ) {
 		/**
 		 * @var string Plugin version, the same as in the header above.
 		 */
-		public static $version = '1.1.0';
+		public static $version = '1.1.1';
 
 		public static function load_classes() {
 			require_once __DIR__ . '/lib/ZRU/ZRUClient.php';

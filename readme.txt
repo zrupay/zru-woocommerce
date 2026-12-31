@@ -4,7 +4,7 @@ Tags: woocommerce, zru, payments, gateway, credit card
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -70,6 +70,9 @@ The payment method chosen by the customer has a surcharge in Zru. It is shown in
 
 == Changelog ==
 
+= 1.1.1 =
+* The order screen of the dashboard shows the payment method used, "Payment via Zru (name)", instead of only "Zru".
+
 = 1.1.0 =
 * The payment carries the full order detail: products with quantity, price and SKU, fees, shipping and discounts.
 * New `zru_extra_values` filter to add values to the `extra` field of the payment.
@@ -86,6 +89,9 @@ The payment method chosen by the customer has a surcharge in Zru. It is shown in
 * Updated the attributes of the payment iframe.
 
 == Upgrade Notice ==
+
+= 1.1.1 =
+The order screen now shows the payment method used by the customer.
 
 = 1.1.0 =
 Security: payment notifications are now verified by signature. Requires WordPress 6.5, WooCommerce 8.2 and PHP 7.4.

@@ -98,6 +98,26 @@ if ( ! class_exists( 'ZRU_WOO_Gateway' ) ) {
 		}
 
 		/**
+		 * The order screen of the dashboard shows the title of the gateway, not
+		 * the one stored in the order: give it the title of the order being
+		 * viewed, "Zru (payment method)".
+		 *
+		 * @return string
+		 */
+		public function get_title() {
+			global $theorder;
+
+			if ( is_admin() && $theorder instanceof WC_Order && $this->id === $theorder->get_payment_method() ) {
+				$title = (string) $theorder->get_payment_method_title();
+				if ( '' !== $title ) {
+					return $title;
+				}
+			}
+
+			return parent::get_title();
+		}
+
+		/**
 		 * @return ZRU\ZRUClient
 		 */
 		public function get_client() {

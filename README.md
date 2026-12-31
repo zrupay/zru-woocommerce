@@ -104,6 +104,10 @@ The returned keys are merged into `extra`. A value can be anything that can be e
 
 ## Changelog
 
+### 1.1.1
+
+- The order screen of the dashboard shows the payment method used, "Payment via Zru (name)", instead of only "Zru".
+
 ### 1.1.0
 
 - The transaction carries the full order detail: products with quantity, price and SKU, fees, shipping and discounts.
