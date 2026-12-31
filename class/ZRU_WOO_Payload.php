@@ -178,7 +178,7 @@ if ( ! class_exists( 'ZRU_WOO_Payload' ) ) {
 		 * zru_extra_values filter.
 		 *
 		 * @param WC_Order $order
-		 * @param string   $type transaction, subscription or authorization
+		 * @param string   $type transaction or authorization
 		 * @return array
 		 */
 		public static function extra( $order, $type ) {
@@ -231,7 +231,7 @@ if ( ! class_exists( 'ZRU_WOO_Payload' ) ) {
 			 *
 			 * @since 1.1.0
 			 * @param array    $values values added by third parties so far
-			 * @param string   $type   'transaction', 'subscription' or 'authorization'
+			 * @param string   $type   'transaction' or 'authorization'
 			 * @param WC_Order $order  order being paid
 			 * @param array    $extra  values set by the plugin (read-only)
 			 */

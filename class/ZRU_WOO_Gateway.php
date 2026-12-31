@@ -45,7 +45,19 @@ if ( ! class_exists( 'ZRU_WOO_Gateway' ) ) {
 			$this->set_completed = $this->get_option( 'set_completed', 'N' );
 			$this->icon          = $this->get_option( 'icon', $this->icon );
 
-			$this->supports = array( 'products', 'subscriptions', 'refunds' );
+			$this->supports = array(
+				'products',
+				'refunds',
+				/* WooCommerce Subscriptions: every renewal is a charge launched by the shop */
+				'subscriptions',
+				'subscription_cancellation',
+				'subscription_suspension',
+				'subscription_reactivation',
+				'subscription_amount_changes',
+				'subscription_date_changes',
+				'subscription_payment_method_change_customer',
+				'multiple_subscriptions',
+			);
 
 			$this->notify_url = add_query_arg( 'wc-api', 'ZRU_WOO_Gateway', home_url( '/' ) );
 		}
@@ -244,7 +256,9 @@ if ( ! class_exists( 'ZRU_WOO_Gateway' ) ) {
 				return array( 'result' => 'failure' );
 			}
 
-			if ( self::WAY_IFRAME === $this->way ) {
+			$changing_method = ZRU_WOO_Subscriptions::is_subscription( $order );
+
+			if ( self::WAY_IFRAME === $this->way && ! $changing_method ) {
 				/* The payment page is shown in the "pay for order" page */
 				return array(
 					'result'   => 'success',
@@ -257,6 +271,21 @@ if ( ! class_exists( 'ZRU_WOO_Gateway' ) ) {
 			if ( ! $url ) {
 				wc_add_notice( $this->payment_error_message(), 'error' );
 				return array( 'result' => 'failure' );
+			}
+
+			if ( $changing_method ) {
+				/* WooCommerce Subscriptions only redirects to hosts WordPress
+				   allows: allow, for this request, the one of the Zru payment page */
+				$host = wp_parse_url( $url, PHP_URL_HOST );
+				if ( is_string( $host ) && '' !== $host ) {
+					add_filter(
+						'allowed_redirect_hosts',
+						function ( $hosts ) use ( $host ) {
+							$hosts[] = $host;
+							return $hosts;
+						}
+					);
+				}
 			}
 
 			return array(
@@ -291,10 +320,11 @@ if ( ! class_exists( 'ZRU_WOO_Gateway' ) ) {
 		}
 
 		/**
-		 * Create the payment in Zru: a transaction or, for an order with a
-		 * subscription, a subscription.
+		 * Create the payment in Zru: a transaction or, when the payment method
+		 * has to be charged again in the renewals of a subscription, an
+		 * authorization.
 		 *
-		 * @param WC_Order $order
+		 * @param WC_Order $order order, or subscription whose payment method is being changed
 		 * @return object|null object with getPayUrl() and getIframeUrl(), null on error
 		 */
 		private function create_payment( $order ) {
@@ -305,32 +335,35 @@ if ( ! class_exists( 'ZRU_WOO_Gateway' ) ) {
 
 			$zru = $this->get_client();
 
-			if ( class_exists( 'WC_Subscriptions_Order' ) && WC_Subscriptions_Order::order_contains_subscription( $order->get_id() ) ) {
-				try {
-					return $this->process_subscription_payment( $zru, $order );
-				} catch ( \Throwable $e ) {
-					$this->log( 'error', sprintf( 'unable to create the subscription (%s).', $this->error_text( $e ) ), $order );
-					return null;
-				}
+			if ( ZRU_WOO_Subscriptions::needs_authorization( $order ) ) {
+				return $this->process_authorization( $zru, $order );
 			}
 
 			return $this->process_regular_payment( $zru, $order );
 		}
 
 		/**
-		 * Fields shared by transactions and subscriptions.
+		 * Fields shared by transactions and authorizations.
 		 *
 		 * @param WC_Order $order
 		 * @param string   $type
 		 * @return array
 		 */
 		private function base_payload( $order, $type ) {
+			$return_url = $this->get_return_url( $order );
+			/* Back to the checkout: the order stays pending and can be paid again */
+			$cancel_url = wc_get_checkout_url();
+			if ( ZRU_WOO_Subscriptions::is_subscription( $order ) ) {
+				/* Change of payment method: back to the subscription in "My account" */
+				$return_url = $order->get_view_order_url();
+				$cancel_url = $return_url;
+			}
+
 			$payload = array(
 				'order_id'   => (string) $order->get_id(),
 				'currency'   => $order->get_currency(),
-				'return_url' => $this->get_return_url( $order ),
-				/* Back to the checkout: the order stays pending and can be paid again */
-				'cancel_url' => wc_get_checkout_url(),
+				'return_url' => $return_url,
+				'cancel_url' => $cancel_url,
 				'notify_url' => $this->notify_url,
 				'extra'      => ZRU_WOO_Payload::extra( $order, $type ),
 			);
@@ -371,42 +404,45 @@ if ( ! class_exists( 'ZRU_WOO_Gateway' ) ) {
 		}
 
 		/**
-		 * Create the Zru subscription of an order with a WooCommerce subscription.
+		 * Create the Zru authorization of an order related to a subscription:
+		 * the customer pays the order total, nothing when it is zero (free
+		 * trial, change of payment method), and the payment method is kept to
+		 * charge the renewals.
 		 *
 		 * @param ZRU\ZRUClient $zru
-		 * @param WC_Order      $order
-		 * @return object
+		 * @param WC_Order      $order order, or subscription whose payment method is being changed
+		 * @return object|null
 		 */
-		public function process_subscription_payment( $zru, $order ) {
-			$units = array(
-				'day'   => 'D',
-				'week'  => 'W',
-				'month' => 'M',
-				'year'  => 'Y',
-			);
-			$period = strtolower( (string) WC_Subscriptions_Order::get_subscription_period( $order ) );
+		public function process_authorization( $zru, $order ) {
+			$changing_method = ZRU_WOO_Subscriptions::is_subscription( $order );
 
-			$payload         = $this->base_payload( $order, 'subscription' );
-			$payload['plan'] = array(
-				/* translators: %s: order number */
-				'name'      => sprintf( __( 'Subscription of order %s', 'zru-for-woocommerce' ), $order->get_order_number() ),
-				'price'     => WC_Subscriptions_Order::get_total_initial_payment( $order ),
-				'duration'  => WC_Subscriptions_Order::get_subscription_interval( $order ),
-				'unit'      => isset( $units[ $period ] ) ? $units[ $period ] : 'M',
-				'recurring' => true,
-			);
+			$payload                = $this->base_payload( $order, 'authorization' );
+			$payload['total_price'] = $changing_method
+				? 0
+				: ZRU_WOO_Payload::from_minor( ZRU_WOO_Payload::to_minor( (float) $order->get_total() ) );
 
-			$subscription = $zru->Subscription( $payload );
-			$subscription->save();
+			try {
+				$authorization = $zru->Authorization( $payload );
+				$authorization->save();
+			} catch ( \Throwable $e ) {
+				$this->log( 'error', sprintf( 'unable to create the authorization (%s).', $this->error_text( $e ) ), $order );
+				return null;
+			}
 
-			return $subscription;
+			if ( $changing_method ) {
+				/* Only the authorization created here can change the payment method */
+				$order->update_meta_data( ZRU_WOO_Subscriptions::META_PENDING_AUTHORIZATION, sanitize_text_field( (string) $authorization->id ) );
+				$order->save_meta_data();
+			}
+
+			return $authorization;
 		}
 
 		/**
 		 * @param \Throwable $e
 		 * @return string error of a call to Zru, short enough for a log or a notice
 		 */
-		private function error_text( $e ) {
+		public function error_text( $e ) {
 			$text = $e instanceof ZRU\ZRUError ? (string) $e->getMessage() . ' ' . wp_json_encode( $e->getJsonBody() ) : (string) $e->getMessage();
 			$text = trim( wp_strip_all_tags( $text ) );
 

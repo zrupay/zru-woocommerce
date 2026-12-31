@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Zru for WooCommerce 1.1.1\n"
+"Project-Id-Version: Zru for WooCommerce 1.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/zru-for-woocommerce\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-31T09:43:52+00:00\n"
+"POT-Creation-Date: 2026-12-31T10:20:12+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: zru-for-woocommerce\n"
@@ -32,7 +32,7 @@ msgstr ""
 #. Author of the plugin
 #: zru-for-woocommerce.php
 #: class/ZRU_WOO_Gateway.php:33
-#: class/ZRU_WOO_Gateway.php:151
+#: class/ZRU_WOO_Gateway.php:163
 #: class/ZRU_WOO_Gateway/form_fields.php:31
 msgid "Zru"
 msgstr ""
@@ -46,48 +46,42 @@ msgstr ""
 msgid "Accept all payment methods using a single platform in WooCommerce."
 msgstr ""
 
-#: class/ZRU_WOO_Gateway.php:196
+#: class/ZRU_WOO_Gateway.php:208
 msgid "Secret key saved (leave blank to keep it)"
 msgstr ""
 
-#: class/ZRU_WOO_Gateway.php:197
+#: class/ZRU_WOO_Gateway.php:209
 msgid "Enter the secret key"
 msgstr ""
 
-#: class/ZRU_WOO_Gateway.php:290
+#: class/ZRU_WOO_Gateway.php:304
 msgid "There was an error while processing the payment. Please try again or choose another payment method."
 msgstr ""
 
-#. translators: %s: order number
-#: class/ZRU_WOO_Gateway.php:392
-#, php-format
-msgid "Subscription of order %s"
-msgstr ""
-
-#: class/ZRU_WOO_Gateway.php:436
+#: class/ZRU_WOO_Gateway.php:457
 msgid "The refund has not been sent to Zru: the order does not exist."
 msgstr ""
 
-#: class/ZRU_WOO_Gateway.php:439
+#: class/ZRU_WOO_Gateway.php:460
 msgid "The refund has not been sent to Zru: the plugin configuration is incomplete."
 msgstr ""
 
-#: class/ZRU_WOO_Gateway.php:444
+#: class/ZRU_WOO_Gateway.php:465
 msgid "The refund has not been sent to Zru: the order has no Zru payment."
 msgstr ""
 
-#: class/ZRU_WOO_Gateway.php:450
+#: class/ZRU_WOO_Gateway.php:471
 msgid "The refund has not been sent to Zru: the amount is not valid."
 msgstr ""
 
 #. translators: 1: amount, 2: error returned by Zru
-#: class/ZRU_WOO_Gateway.php:482
+#: class/ZRU_WOO_Gateway.php:503
 #, php-format
 msgid "Zru has rejected the refund of %1$s: %2$s. No money has been refunded."
 msgstr ""
 
 #. translators: 1: amount, 2: Zru sale id
-#: class/ZRU_WOO_Gateway.php:496
+#: class/ZRU_WOO_Gateway.php:517
 #, php-format
 msgid "Zru: refund of %1$s sent to Zru (sale %2$s)."
 msgstr ""
@@ -177,53 +171,68 @@ msgid "URL of the image shown with the payment method on the checkout (optional)
 msgstr ""
 
 #. translators: %s: payment method used by the customer (Bizum, Visa...)
-#: class/ZRU_WOO_Notification_Handler.php:129
+#: class/ZRU_WOO_Notification_Handler.php:145
+#: class/ZRU_WOO_Notification_Handler.php:495
+#: class/ZRU_WOO_Subscriptions.php:457
 #, php-format
 msgid "Zru (%s)"
 msgstr ""
 
 #. translators: 1: Zru transaction id, 2: Zru sale id, 3: payment method, 4: card, 5: surcharge
-#: class/ZRU_WOO_Notification_Handler.php:137
+#: class/ZRU_WOO_Notification_Handler.php:158
 #, php-format
 msgid "Zru payment completed. Transaction ID: %1$s. Sale ID: %2$s. Payment method: %3$s. Card: %4$s. Payment method surcharge: %5$s."
 msgstr ""
 
 #. translators: 1: amount paid, 2: order total
-#: class/ZRU_WOO_Notification_Handler.php:153
+#: class/ZRU_WOO_Notification_Handler.php:174
 #, php-format
 msgid "Zru: the amount paid (%1$s) is lower than the order total (%2$s). Check the payment in your Zru panel."
 msgstr ""
 
 #. translators: 1: Zru transaction id, 2: Zru sale id
-#: class/ZRU_WOO_Notification_Handler.php:227
+#: class/ZRU_WOO_Notification_Handler.php:248
 #, php-format
 msgid "Zru: possible duplicated payment. The order was already paid and a second payment has been received (transaction %1$s, sale %2$s). Check it in your Zru panel and refund it if needed."
 msgstr ""
 
-#: class/ZRU_WOO_Notification_Handler.php:252
+#: class/ZRU_WOO_Notification_Handler.php:273
 msgid "Payment method surcharge"
 msgstr ""
 
 #. translators: 1: amount, 2: Zru sale id
-#: class/ZRU_WOO_Notification_Handler.php:336
+#: class/ZRU_WOO_Notification_Handler.php:360
 #, php-format
 msgid "Zru: refund of %1$s confirmed by Zru (sale %2$s)."
 msgstr ""
 
-#: class/ZRU_WOO_Notification_Handler.php:367
+#: class/ZRU_WOO_Notification_Handler.php:391
 msgid "Refund made from the Zru panel"
 msgstr ""
 
 #. translators: 1: amount, 2: Zru sale id
-#: class/ZRU_WOO_Notification_Handler.php:380
+#: class/ZRU_WOO_Notification_Handler.php:404
 #, php-format
 msgid "Zru: refund of %1$s made from the Zru panel registered (sale %2$s)."
 msgstr ""
 
 #. translators: 1: amount, 2: Zru sale id, 3: error code
-#: class/ZRU_WOO_Notification_Handler.php:406
+#: class/ZRU_WOO_Notification_Handler.php:430
 #, php-format
 msgid "Zru: a refund of %1$s has failed (sale %2$s, error %3$s). No money has been refunded."
+msgstr ""
+
+#. translators: 1: Zru authorization id, 2: payment method, 3: card
+#: class/ZRU_WOO_Notification_Handler.php:501
+#, php-format
+msgid "Zru authorization completed, nothing has been charged. Authorization ID: %1$s. Payment method: %2$s. Card: %3$s."
+msgstr ""
+
+#. translators: 1: amount, 2: error returned by Zru
+#: class/ZRU_WOO_Notification_Handler.php:604
+#: class/ZRU_WOO_Subscriptions.php:418
+#, php-format
+msgid "Zru: the charge of %1$s has been rejected: %2$s."
 msgstr ""
 
 #. translators: %s: order number
@@ -232,10 +241,62 @@ msgstr ""
 msgid "Payment of order %s"
 msgstr ""
 
-#: zru-for-woocommerce.php:102
+#. translators: %s: Zru authorization id
+#: class/ZRU_WOO_Subscriptions.php:131
+#, php-format
+msgid "Zru: the renewals of this subscription will be charged to the authorization %s."
+msgstr ""
+
+#. translators: %s: Zru authorization id
+#: class/ZRU_WOO_Subscriptions.php:166
+#, php-format
+msgid "Zru: authorization %s removed in Zru."
+msgstr ""
+
+#. translators: %s: Zru authorization id
+#: class/ZRU_WOO_Subscriptions.php:175
+#, php-format
+msgid "Zru: the authorization %s could not be removed in Zru. Remove it from your Zru panel."
+msgstr ""
+
+#. translators: %s: Zru authorization id
+#: class/ZRU_WOO_Subscriptions.php:243
+#, php-format
+msgid "Zru: payment method updated by the customer. The renewals will be charged to the authorization %s."
+msgstr ""
+
+#. translators: %s: Zru authorization id
+#: class/ZRU_WOO_Subscriptions.php:274
+#, php-format
+msgid "Zru: the authorization %s has been removed in Zru. The renewals can no longer be charged automatically: the subscription is now of manual renewal."
+msgstr ""
+
+#: class/ZRU_WOO_Subscriptions.php:356
+msgid "Zru: the renewal has not been charged: the subscription has no Zru authorization."
+msgstr ""
+
+#. translators: 1: amount, 2: error
+#: class/ZRU_WOO_Subscriptions.php:405
+#, php-format
+msgid "Zru: the charge of %1$s was sent but Zru did not answer (%2$s). The order stays pending until Zru confirms the payment. Check it in your Zru panel before charging again."
+msgstr ""
+
+#. translators: %s: amount
+#: class/ZRU_WOO_Subscriptions.php:430
+#, php-format
+msgid "Zru: charge of %s accepted. The order stays pending until Zru confirms the payment."
+msgstr ""
+
+#. translators: 1: Zru authorization id, 2: Zru sale id, 3: payment method, 4: card
+#: class/ZRU_WOO_Subscriptions.php:467
+#, php-format
+msgid "Zru renewal payment completed. Authorization ID: %1$s. Sale ID: %2$s. Payment method: %3$s. Card: %4$s."
+msgstr ""
+
+#: zru-for-woocommerce.php:110
 msgid "Settings"
 msgstr ""
 
-#: zru-for-woocommerce.php:158
+#: zru-for-woocommerce.php:166
 msgid "Zru for WooCommerce requires WooCommerce to be installed and active!"
 msgstr ""

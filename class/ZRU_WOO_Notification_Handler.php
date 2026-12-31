@@ -11,9 +11,6 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 if ( ! class_exists( 'ZRU_WOO_Notification_Handler' ) ) {
 	class ZRU_WOO_Notification_Handler {
 
-		/** Seconds to wait for another notification of the same order to finish */
-		const LOCK_TIMEOUT = 15;
-
 		/** Seconds a refund sent from WooCommerce waits for its notification */
 		const PENDING_REFUND_TTL = 900;
 
@@ -68,6 +65,18 @@ if ( ! class_exists( 'ZRU_WOO_Notification_Handler' ) ) {
 				$this->process_refund( $order_id );
 			}
 
+			if ( $notification->isAuthorization() ) {
+				if ( 'authorization_removed' === $notification_type ) {
+					$this->authorization_removed( $transaction_id );
+				}
+				if ( 'authorization_charge_error' === $notification_type ) {
+					$this->charge_error( $transaction_id );
+				}
+				if ( 'authorization_done' === $notification_type && $notification->isStatusDone() && ! $failed ) {
+					$this->authorization_done( $order_id, $transaction_id );
+				}
+			}
+
 			/* Only a completed payment completes the order */
 			if ( 'sale_created' !== $notification_type || ! $notification->isStatusDone() || $failed ) {
 				$this->gateway->log(
@@ -84,7 +93,7 @@ if ( ! class_exists( 'ZRU_WOO_Notification_Handler' ) ) {
 				$this->respond( 200, 'Notification ignored: not a completed payment.' );
 			}
 
-			if ( ! $notification->isTransaction() && ! $notification->isSubscription() ) {
+			if ( ! $notification->isTransaction() && ! $notification->isSubscription() && ! $notification->isAuthorization() ) {
 				$this->respond( 200, 'Notification ignored: not a transaction.' );
 			}
 
@@ -95,6 +104,13 @@ if ( ! class_exists( 'ZRU_WOO_Notification_Handler' ) ) {
 			$decimals = wc_get_price_decimals();
 			$amount   = round( (float) $notification->amount, $decimals );
 			$sale_id  = sanitize_text_field( (string) $notification->sale_id );
+
+			/* Charge of an authorization launched by the shop: a renewal. The
+			   notification carries the order the authorization was created for,
+			   the renewal order is the charge id sent with the charge. */
+			if ( $notification->isAuthorization() && $this->charge_id() > 0 ) {
+				$this->renewal_payment( $this->charge_id(), $transaction_id, $sale_id, $amount );
+			}
 
 			/* Two notifications of the same order are processed one after the other */
 			if ( ! $this->acquire_lock( $order_id ) ) {
@@ -131,6 +147,11 @@ if ( ! class_exists( 'ZRU_WOO_Notification_Handler' ) ) {
 			$order->update_meta_data( '_zru_transaction_id', $transaction_id );
 			$order->update_meta_data( '_zru_sale_id', $sale_id );
 			$order->update_meta_data( '_zru_paid_amount', $this->money( $amount ) );
+
+			if ( $notification->isAuthorization() ) {
+				/* The authorization just paid is the one charged in the renewals */
+				ZRU_WOO_Subscriptions::assign_authorization( $order, $transaction_id );
+			}
 
 			$note = sprintf(
 				/* translators: 1: Zru transaction id, 2: Zru sale id, 3: payment method, 4: card, 5: surcharge */
@@ -296,6 +317,9 @@ if ( ! class_exists( 'ZRU_WOO_Notification_Handler' ) ) {
 			}
 			$amount = round( (float) $notification->amount, $decimals );
 
+			/* The sale of a renewal carries the order its authorization was created for */
+			$order_id = $this->order_id_of_sale( $order_id, $sale_id );
+
 			if ( ! $this->acquire_lock( $order_id ) ) {
 				$this->gateway->log( 'warning', sprintf( 'another notification of the order %d is still being processed.', $order_id ) );
 				$this->respond( 503, 'Another notification of this order is being processed.' );
@@ -394,7 +418,7 @@ if ( ! class_exists( 'ZRU_WOO_Notification_Handler' ) ) {
 		 * @param string $fail error code sent by Zru
 		 */
 		private function failed_refund_note( $order_id, $fail ) {
-			$order = $this->load_order( $order_id );
+			$order = $this->load_order( $this->order_id_of_sale( $order_id, (string) $this->notification->sale_id ) );
 			if ( ! $order || (string) $order->get_transaction_id() !== (string) $this->notification->sale_id ) {
 				return;
 			}
@@ -411,13 +435,229 @@ if ( ! class_exists( 'ZRU_WOO_Notification_Handler' ) ) {
 			);
 		}
 
+		/* ----------------------------------------------------------------
+		 * Authorizations (WooCommerce Subscriptions)
+		 * ------------------------------------------------------------- */
+
+		/**
+		 * @return int renewal order of a charge: the charge id the shop sent with
+		 *             it. It is not a signed field: what it points to is always
+		 *             checked against signed ones.
+		 */
+		private function charge_id() {
+			$charge_id = $this->notification->_charge_id;
+
+			return is_scalar( $charge_id ) ? absint( $charge_id ) : 0;
+		}
+
+		/**
+		 * The customer has confirmed an authorization. With a charge, the order
+		 * is completed by its sale_created notification; without one (free
+		 * trial) it is completed here. For a subscription, it is the change of
+		 * its payment method.
+		 *
+		 * @param int    $order_id
+		 * @param string $authorization_id
+		 */
+		private function authorization_done( $order_id, $authorization_id ) {
+			if ( ! $this->acquire_lock( $order_id ) ) {
+				$this->gateway->log( 'warning', sprintf( 'another notification of the order %d is still being processed.', $order_id ) );
+				$this->respond( 503, 'Another notification of this order is being processed.' );
+			}
+
+			$object = $order_id > 0 ? wc_get_order( $order_id ) : false;
+			if ( ZRU_WOO_Subscriptions::is_subscription( $object ) ) {
+				if ( (string) $object->get_meta( ZRU_WOO_Subscriptions::META_PENDING_AUTHORIZATION ) !== $authorization_id ) {
+					$this->gateway->log( 'warning', sprintf( 'authorization %s ignored: it is not the one created to change the payment method of the subscription.', $authorization_id ), $object );
+					$this->respond( 200, 'Notification ignored: not the authorization of a pending change.' );
+				}
+				ZRU_WOO_Subscriptions::payment_method_changed( $object, $authorization_id );
+				$this->respond( 200, 'OK' );
+			}
+
+			$order = $this->load_order( $order_id );
+			if ( ! $order ) {
+				$this->gateway->log( 'error', sprintf( 'authorization %s received for the order %d, which is not a Zru order.', $authorization_id, $order_id ) );
+				$this->respond( 400, 'Unable to load the order of this authorization.' );
+			}
+
+			ZRU_WOO_Subscriptions::assign_authorization( $order, $authorization_id );
+
+			if ( (float) $order->get_total() > 0 || ! $order->needs_payment() ) {
+				/* With a charge, the order is completed by the notification of its sale */
+				$this->respond( 200, 'OK' );
+			}
+
+			$method = $this->payment_method_name();
+			$card   = $this->payload_text( '_method', array( 'brand', 'masked' ) );
+			if ( '' !== $method ) {
+				/* translators: %s: payment method used by the customer (Bizum, Visa...) */
+				$order->set_payment_method_title( sprintf( __( 'Zru (%s)', 'zru-for-woocommerce' ), $method ) );
+			}
+			$order->update_meta_data( '_zru_transaction_id', $authorization_id );
+			$order->add_order_note(
+				sprintf(
+					/* translators: 1: Zru authorization id, 2: payment method, 3: card */
+					__( 'Zru authorization completed, nothing has been charged. Authorization ID: %1$s. Payment method: %2$s. Card: %3$s.', 'zru-for-woocommerce' ),
+					$authorization_id,
+					'' !== $method ? $method : '-',
+					'' !== $card ? $card : '-'
+				)
+			);
+			$order->payment_complete();
+
+			if ( 'Y' === $this->gateway->set_completed ) {
+				$order->update_status( 'completed' );
+			}
+
+			$this->gateway->log( 'info', sprintf( 'authorization %s completed without a charge.', $authorization_id ), $order );
+			$this->respond( 200, 'OK' );
+		}
+
+		/**
+		 * The charge of a renewal, launched by the shop, has been paid.
+		 *
+		 * @param int    $renewal_id
+		 * @param string $authorization_id
+		 * @param string $sale_id
+		 * @param float  $amount
+		 */
+		private function renewal_payment( $renewal_id, $authorization_id, $sale_id, $amount ) {
+			if ( ! $this->acquire_lock( $renewal_id ) ) {
+				$this->gateway->log( 'warning', sprintf( 'another notification of the order %d is still being processed.', $renewal_id ) );
+				$this->respond( 503, 'Another notification of this order is being processed.' );
+			}
+
+			$order = $this->load_order( $renewal_id );
+			if ( ! $order ) {
+				$this->gateway->log( 'error', sprintf( 'charge of the authorization %s received for the order %d, which is not a Zru order.', $authorization_id, $renewal_id ) );
+				$this->respond( 400, 'Unable to load the order of this charge.' );
+			}
+
+			if ( $this->already_paid( $order ) ) {
+				if ( (string) $order->get_meta( '_zru_transaction_id' ) === $authorization_id ) {
+					$this->payment_for_paid_order( $order, $authorization_id, $sale_id );
+				}
+				$this->respond( 200, 'Order already paid.' );
+			}
+
+			/* Signed fields: the authorization is the one the shop charged for
+			   this order, the amount is its total and the sale is a new one */
+			if ( ZRU_WOO_Subscriptions::charge_sent( $order ) !== $authorization_id ) {
+				$this->gateway->log( 'error', sprintf( 'charge of the authorization %s rejected: the shop has no charge of that authorization waiting for this order.', $authorization_id ), $order );
+				$this->respond( 400, 'The charge does not belong to this order.' );
+			}
+			$total = round( (float) $order->get_total(), wc_get_price_decimals() );
+			if ( '' === $sale_id || $this->money( $amount ) !== $this->money( $total ) ) {
+				$this->gateway->log( 'error', sprintf( 'charge of the authorization %s rejected: paid %s (sale %s) and the order total is %s.', $authorization_id, $this->money( $amount ), '' !== $sale_id ? $sale_id : '-', $this->money( $total ) ), $order );
+				$this->respond( 400, 'The charge does not match the order.' );
+			}
+			if ( ZRU_WOO_Subscriptions::sale_in_use( $sale_id, $order->get_id() ) ) {
+				$this->gateway->log( 'error', sprintf( 'charge of the authorization %s rejected: the sale %s is already the payment of another order.', $authorization_id, $sale_id ), $order );
+				$this->respond( 400, 'The sale belongs to another order.' );
+			}
+
+			ZRU_WOO_Subscriptions::register_renewal_payment(
+				$order,
+				$authorization_id,
+				$sale_id,
+				$amount,
+				$this->payment_method_name(),
+				$this->payload_text( '_method', array( 'brand', 'masked' ) )
+			);
+			$this->respond( 200, 'OK' );
+		}
+
+		/**
+		 * The charge of a renewal has been rejected.
+		 *
+		 * @param string $authorization_id
+		 */
+		private function charge_error( $authorization_id ) {
+			$renewal_id = $this->charge_id();
+			$fail       = $this->notification->fail;
+			$fail       = is_scalar( $fail ) ? sanitize_text_field( (string) $fail ) : '';
+
+			if ( $renewal_id <= 0 ) {
+				$this->gateway->log( 'warning', sprintf( 'failed charge of the authorization %s ignored: it has no charge id.', $authorization_id ) );
+				$this->respond( 200, 'Notification ignored: charge not made by the shop.' );
+			}
+			if ( ! $this->acquire_lock( $renewal_id ) ) {
+				$this->gateway->log( 'warning', sprintf( 'another notification of the order %d is still being processed.', $renewal_id ) );
+				$this->respond( 503, 'Another notification of this order is being processed.' );
+			}
+
+			$order = $this->load_order( $renewal_id );
+			if ( ! $order || ZRU_WOO_Subscriptions::charge_sent( $order ) !== $authorization_id ) {
+				$this->gateway->log( 'warning', sprintf( 'failed charge of the authorization %s ignored: the shop has no charge of that authorization waiting for the order %d.', $authorization_id, $renewal_id ) );
+				$this->respond( 200, 'Notification ignored: no charge waiting for this order.' );
+			}
+
+			$order->delete_meta_data( ZRU_WOO_Subscriptions::META_CHARGE_SENT );
+			$order->save_meta_data();
+
+			if ( $order->needs_payment() && ! $order->has_status( 'failed' ) ) {
+				$order->update_status(
+					'failed',
+					sprintf(
+						/* translators: 1: amount, 2: error returned by Zru */
+						__( 'Zru: the charge of %1$s has been rejected: %2$s.', 'zru-for-woocommerce' ),
+						$this->money( $order->get_total() ),
+						'' !== $fail ? $fail : '-'
+					)
+				);
+			}
+			$this->gateway->log( 'error', sprintf( 'charge of the authorization %s rejected (%s).', $authorization_id, '' !== $fail ? $fail : '-' ), $order );
+			$this->respond( 200, 'OK' );
+		}
+
+		/**
+		 * An authorization has been removed in Zru. When the shop removes it,
+		 * no subscription uses it any more and nothing is done.
+		 *
+		 * @param string $authorization_id
+		 */
+		private function authorization_removed( $authorization_id ) {
+			$changed = ZRU_WOO_Subscriptions::authorization_removed( $authorization_id );
+			if ( 0 === $changed ) {
+				$this->gateway->log( 'info', sprintf( 'authorization %s removed in Zru: no subscription uses it.', $authorization_id ) );
+			}
+			$this->respond( 200, 'OK' );
+		}
+
+		/**
+		 * @param int    $order_id order of the notification
+		 * @param string $sale_id
+		 * @return int the order paid with that sale: the one of the notification
+		 *             or, for the sale of a renewal, the renewal order
+		 */
+		private function order_id_of_sale( $order_id, $sale_id ) {
+			$order = $this->load_order( $order_id );
+			if ( '' === $sale_id || ( $order && (string) $order->get_transaction_id() === $sale_id ) ) {
+				return $order_id;
+			}
+
+			$ids = wc_get_orders(
+				array(
+					'transaction_id' => $sale_id,
+					'payment_method' => $this->gateway->id,
+					'limit'          => 2,
+					'return'         => 'ids',
+					'type'           => 'shop_order',
+					'status'         => 'any',
+				)
+			);
+
+			return 1 === count( $ids ) ? (int) $ids[0] : $order_id;
+		}
+
 		/**
 		 * @param int $order_id
 		 * @return WC_Order|null the order, when it exists and was paid with Zru
 		 */
 		private function load_order( $order_id ) {
 			$order = $order_id > 0 ? wc_get_order( $order_id ) : false;
-			if ( ! $order instanceof WC_Order || $order instanceof WC_Order_Refund ) {
+			if ( ! $order instanceof WC_Order || $order instanceof WC_Order_Refund || ZRU_WOO_Subscriptions::is_subscription( $order ) ) {
 				return null;
 			}
 			if ( $this->gateway->id !== $order->get_payment_method() ) {
@@ -470,25 +710,14 @@ if ( ! class_exists( 'ZRU_WOO_Notification_Handler' ) ) {
 		}
 
 		/**
-		 * Named database lock, so two simultaneous notifications of the same
-		 * order are processed one after the other.
+		 * Two requests about the same order are processed one after the other.
 		 *
 		 * @param int $order_id
 		 * @return bool
 		 */
 		private function acquire_lock( $order_id ) {
-			global $wpdb;
-
-			$name = $wpdb->prefix . 'zru_order_' . (int) $order_id;
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$acquired = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', $name, self::LOCK_TIMEOUT ) );
-
-			/* Locks unavailable in this database: carry on, the order is still
-			   checked before anything is registered */
-			if ( null === $acquired ) {
-				return true;
-			}
-			if ( 1 !== (int) $acquired ) {
+			$name = ZRU_WOO_Lock::acquire( $order_id );
+			if ( false === $name ) {
 				return false;
 			}
 			$this->lock_name = $name;
@@ -497,13 +726,7 @@ if ( ! class_exists( 'ZRU_WOO_Notification_Handler' ) ) {
 		}
 
 		private function release_lock() {
-			global $wpdb;
-
-			if ( null === $this->lock_name ) {
-				return;
-			}
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $this->lock_name ) );
+			ZRU_WOO_Lock::release( $this->lock_name );
 			$this->lock_name = null;
 		}
 

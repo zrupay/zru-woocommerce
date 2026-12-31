@@ -7,7 +7,7 @@
  * Author URI: https://www.zrupay.com/
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
- * Version: 1.1.1
+ * Version: 1.2.0
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Requires Plugins: woocommerce
@@ -48,13 +48,15 @@ if ( ! class_exists( 'ZRU_WOO_Plugin' ) ) {
 		/**
 		 * @var string Plugin version, the same as in the header above.
 		 */
-		public static $version = '1.1.1';
+		public static $version = '1.2.0';
 
 		public static function load_classes() {
 			require_once __DIR__ . '/lib/ZRU/ZRUClient.php';
 
 			if ( class_exists( 'WC_Payment_Gateway' ) ) {
 				require_once __DIR__ . '/class/ZRU_WOO_Payload.php';
+				require_once __DIR__ . '/class/ZRU_WOO_Lock.php';
+				require_once __DIR__ . '/class/ZRU_WOO_Subscriptions.php';
 				require_once __DIR__ . '/class/ZRU_WOO_Notification_Handler.php';
 				require_once __DIR__ . '/class/ZRU_WOO_Gateway.php';
 			}
@@ -89,6 +91,12 @@ if ( ! class_exists( 'ZRU_WOO_Plugin' ) ) {
 					ZRU_WOO_Gateway::getInstance()->receipt_page( $order_id );
 				}
 			);
+
+			/* WooCommerce Subscriptions: these hooks only exist when it is active */
+			add_action( 'woocommerce_scheduled_subscription_payment_zru', array( 'ZRU_WOO_Subscriptions', 'scheduled_payment' ), 10, 2 );
+			add_action( 'woocommerce_subscription_cancelled_zru', array( 'ZRU_WOO_Subscriptions', 'subscription_ended' ) );
+			add_action( 'woocommerce_subscription_expired_zru', array( 'ZRU_WOO_Subscriptions', 'subscription_ended' ) );
+			add_filter( 'woocommerce_subscriptions_update_payment_via_pay_shortcode', array( 'ZRU_WOO_Subscriptions', 'update_payment_via_pay_shortcode' ), 10, 2 );
 
 			add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), array( $this, 'filter_action_links' ), 10, 1 );
 		}

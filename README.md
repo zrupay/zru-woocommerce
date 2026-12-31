@@ -9,6 +9,8 @@ Official WooCommerce payment plugin for the [Zru](https://www.zrupay.com) API. I
 - A [Zru account](https://www.zrupay.com) with an environment (public key + secret key)
 - A publicly reachable shop URL, so Zru can deliver payment notifications. Without it the customer can pay, but the order is never marked as paid
 
+- Optional: [WooCommerce Subscriptions](https://woocommerce.com/products/woocommerce-subscriptions/) to sell subscriptions (see [Subscriptions](#subscriptions))
+
 The plugin works with both order storages of WooCommerce (high-performance order storage and the legacy one) and with both checkouts (blocks and classic shortcode).
 
 ## Installation
@@ -81,13 +83,36 @@ Refunds use the refund tool of WooCommerce. In the order screen click **Refund**
 
 Known limit: a refund notification of Zru has no identifier of its own. If one is sent again from the Zru panel, it cannot be told apart from a new refund of the same amount and would be registered again, as long as it does not exceed what is left to refund.
 
+## Subscriptions
+
+With [WooCommerce Subscriptions](https://woocommerce.com/products/woocommerce-subscriptions/) active, Zru can be used to pay subscriptions and their renewals are charged automatically. WooCommerce Subscriptions decides when and how much to charge; Zru keeps the payment method authorized by the customer.
+
+1. **Sign-up.** For an order with a subscription the plugin creates a Zru *authorization* instead of a transaction. The customer pays the order total on the Zru payment page, which only offers the payment methods that can be charged again later. With a free trial nothing is charged: the customer only authorizes the payment method.
+2. **Confirmation.** Zru notifies the shop, the order is marked as paid and the subscription becomes active. The authorization ID is stored in the subscription and shown in a note.
+3. **Renewals.** When a renewal is due, WooCommerce Subscriptions creates the renewal order and the plugin charges its total to the authorization. The renewal order is marked as paid with its own Zru sale ID, so it can be refunded like any other order.
+4. **Rejected charge.** The renewal order is left as **Failed** with the reason, and WooCommerce Subscriptions applies its own rules (retries, subscription on hold, emails to the customer). The customer can pay the failed order from *My account*: that payment creates a new authorization, which replaces the previous one.
+
+Things worth knowing:
+
+- Changes of amount, dates, shipping or coupons made in the subscription apply to the next renewal: every charge carries the total of its renewal order.
+- Putting a subscription on hold and reactivating it needs nothing from Zru. When a subscription is **cancelled or expires**, the plugin removes its authorization in Zru.
+- The customer can **change the payment method** of a subscription from *My account*: a new authorization of 0 is created, and when the customer confirms it the previous one is removed in Zru. This change always uses the redirection to Zru, also with the iFrame integration.
+- If an authorization is **removed from the Zru panel**, the subscription is not cancelled: it becomes a subscription of manual renewal, with a note. It is automatic again when the customer pays a renewal with Zru or changes the payment method.
+- Several subscriptions bought in the same order share one authorization, which is removed when none of them needs it.
+- If Zru accepts a charge but confirms it later (asynchronous payment methods), or does not answer the call, the renewal order stays **Pending payment** with a note until the notification of Zru arrives, and is not charged a second time meanwhile. If the notification never arrives, check the payment in your Zru panel.
+- A payment method surcharge can apply to the first payment only, never to the renewals.
+- If WooCommerce Subscriptions is set to accept manual renewals only, orders with subscriptions are paid as normal transactions and no authorization is created.
+- Subscriptions created with versions of this plugin before 1.2.0 used a different model and are not migrated: their renewals are not charged by this version.
+
+Tested with WooCommerce Subscriptions 9.6.
+
 ## Adding your own values to `extra`
 
 The plugin sends the customer and address data in the `extra` field of the Zru transaction. Other plugins (or your theme) can add their own values, without modifying this plugin, with the `zru_extra_values` filter:
 
 ```php
 add_filter( 'zru_extra_values', function ( $values, $type, $order, $extra ) {
-    // $type   'transaction' or 'subscription'
+    // $type   'transaction' or 'authorization' (orders with a subscription and their renewals)
     // $order  WC_Order being paid
     // $extra  values already set by the Zru plugin (read-only)
     $values['my_key'] = 'my value';
@@ -103,6 +128,16 @@ The returned keys are merged into `extra`. A value can be anything that can be e
 `dev/build-zip.sh` builds the installable zip, `zru-for-woocommerce.zip`: run it before committing a release.
 
 ## Changelog
+
+### 1.2.0
+
+- Subscriptions with WooCommerce Subscriptions: the customer authorizes the payment method once and every renewal is charged automatically by the shop, with its own renewal order and Zru sale ID.
+- Free trials, sign-up fees, changes of amount or date, suspension, reactivation and several subscriptions in one order are supported.
+- The customer can change the payment method of a subscription from *My account*, and pay a failed renewal.
+- The Zru authorization is removed when the subscription is cancelled or expires. An authorization removed from the Zru panel turns the subscription into one of manual renewal.
+- Refunds of renewal orders, from WooCommerce and from the Zru panel.
+- The `zru_extra_values` filter receives `authorization` as type for these payments, instead of `subscription`.
+- Subscriptions created with previous versions are not migrated.
 
 ### 1.1.1
 
